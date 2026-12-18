@@ -45,7 +45,7 @@ def main():
                         label, reported = "", None
                 scale = 1600 / frame.shape[1]
                 job = worker.submit(lpr, cv2.resize(frame, None, fx=scale, fy=scale))
-
+            # Display plate characters on the camera
             cv2.putText(
                 frame,
                 label.translate(str.maketrans("ČŠŽ", "CSZ")),

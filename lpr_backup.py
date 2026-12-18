@@ -2,6 +2,8 @@
 
 Usage: lpr.py <image> [show_steps] [show_contour] [show_plates] [show_hist]
 Each flag is 0 or 1.
+
+Backup of the original lpr.py file.
 """
 
 import re
