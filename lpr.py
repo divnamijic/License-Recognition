@@ -165,33 +165,38 @@ def screen_size():
 
 
 def show(windows):
-    """Display image windows scaled to fit within screen-sized slots."""
+    """Display image windows scaled to fit the screen, centered, side by side."""
+    windows = [(n, img) for n, img in windows if img is not None and img.size]
     if not windows:
         return
 
     screen_w, screen_h = screen_size()
     count = len(windows)
 
-    # Leave space for desktop/window decorations and a small gap between windows.
     usable_w = int(screen_w * 0.95)
     usable_h = int(screen_h * 0.85)
     gap = 12
     slot_w = max(1, (usable_w - gap * (count - 1)) // count)
     slot_h = max(1, usable_h)
 
-    for index, (name, image) in enumerate(windows):
-        if image is None or image.size == 0:
-            continue
-
+    # First work out each window's final size...
+    sizes = []
+    for _, image in windows:
         image_h, image_w = image.shape[:2]
         scale = min(slot_w / image_w, slot_h / image_h)
-        display_w = max(1, int(image_w * scale))
-        display_h = max(1, int(image_h * scale))
+        sizes.append((max(1, int(image_w * scale)), max(1, int(image_h * scale))))
 
+    # ...then center the whole row on the screen.
+    total_w = sum(w for w, _ in sizes) + gap * (count - 1)
+    x = (screen_w - total_w) // 2
+
+    for (name, image), (w, h) in zip(windows, sizes):
+        y = (screen_h - h) // 2
         cv2.namedWindow(name, cv2.WINDOW_NORMAL)
-        cv2.resizeWindow(name, display_w, display_h)
-        cv2.moveWindow(name, index * (slot_w + gap), 0)
         cv2.imshow(name, image)
+        cv2.resizeWindow(name, w, h)
+        cv2.moveWindow(name, x, y)
+        x += w + gap
 
     cv2.waitKey(0)
     cv2.destroyAllWindows()
@@ -215,7 +220,9 @@ def lpr(
     gray = pre_process(cv2.cvtColor(image, cv2.COLOR_BGR2GRAY))
 
     if show_steps:
-        show([("original", image), ("pre-processed", gray)])
+        show(
+            [("original", image), ("pre-processed", gray)],
+        )
 
     best = None  # (score, text, corners, plate, clean)
     for name, binary in binary_maps(gray):
